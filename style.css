@@ -220,3 +220,137 @@ footer a{color:var(--green)}
   footer{padding:30px 19px}
 }
 @media(prefers-reduced-motion:reduce){.menu-chevron{transition:none}}
+
+/* Page reader: explicit chapter switching and a side-sliding directory.
+   The side directory never occupies the whole mobile viewport. */
+:root{--drawer-width:min(78vw,310px);--sidebar-paper:#fcfaf4}
+html{scroll-behavior:auto;scroll-padding-top:68px}
+html.chapter-loading main{visibility:hidden}
+body.chapter-ready{overflow-x:clip}
+.page-shell{min-width:0;transition:transform .23s ease}
+.handbook-nav{z-index:30}
+.chapter-toolbar{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:59px;padding:6px 22px;max-width:1120px}
+.current-chapter{display:flex;align-items:center;gap:9px;min-width:0;flex:1;font-size:16px;font-weight:700;line-height:1.4;color:var(--ink);text-decoration:none}
+.current-dot{display:block;width:12px;height:12px;border-radius:50%;border:1px solid #839489;flex:none;background:#d7e6d2}
+#current-chapter-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chapter-position{margin-left:auto;white-space:nowrap;font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;font-feature-settings:"tnum";flex:none}
+.chapter-menu{display:flex;align-items:center;gap:8px;min-height:43px;background:#315e4c;color:#fff;border:0;border-radius:8px;padding:8px 13px;font-size:15px;font-weight:650;flex:none}
+.menu-bars{width:17px;display:flex;flex-direction:column;gap:4px;flex:none}
+.menu-bars i{height:1.5px;border-radius:1px;background:currentColor;display:block}
+.menu-bars i:last-child{width:70%}
+.chapter-drawer{
+  position:fixed;top:0;bottom:0;left:0;z-index:70;width:var(--drawer-width);
+  background:var(--sidebar-paper);border-right:1px solid #d9d9ce;
+  display:flex;flex-direction:column;min-width:0;overflow:hidden;
+  transform:translateX(-101%);visibility:hidden;
+  transition:transform .23s ease,visibility 0s linear .23s;
+  box-shadow:6px 0 24px #243e3516
+}
+.chapter-drawer .drawer-header{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:22px 17px 13px;border-bottom:1px solid #dedfd5
+}
+.drawer-title{min-width:0;display:flex;flex-direction:column;line-height:1.4}
+.drawer-title strong{font-size:19px;color:var(--ink);letter-spacing:.045em;white-space:nowrap}
+.drawer-title span{font-size:13px;color:var(--muted);margin-top:4px}
+.drawer-close{
+  width:43px;height:43px;display:grid;place-items:center;flex:none;
+  color:var(--ink);font-size:28px;line-height:1;background:transparent;
+  border:1px solid #d6dcd1;border-radius:8px
+}
+.chapter-drawer .chapter-links{
+  position:static;display:block;overflow:auto;max-height:none;flex:1;
+  padding:7px 12px 14px;box-shadow:none;border:0;border-radius:0;background:transparent;
+  overscroll-behavior:contain;scrollbar-width:thin
+}
+.drawer-group{margin:12px 0 7px}
+.drawer-group-name{font-size:12px;letter-spacing:.04em;color:#687a6d;font-weight:700;margin:0 9px 6px}
+.chapter-drawer .chapter-links a{
+  display:flex;align-items:center;justify-content:flex-start;gap:11px;min-height:44px;
+  border:1px solid transparent;padding:8px 10px;margin:3px 0;background:transparent;
+  border-radius:7px;font-size:15px;font-weight:600;color:var(--ink);
+  text-decoration:none;white-space:normal;line-height:1.35
+}
+.drawer-swatch{width:13px;height:13px;flex:none;border-radius:3px;background:var(--swatch,#d8e3d3);border:1px solid #66746b40}
+.drawer-link-name{flex:1;min-width:0}
+.drawer-link-arrow{color:#869087;font-size:19px;line-height:1}
+.chapter-drawer .chapter-links a:hover,.chapter-drawer .chapter-links a:focus-visible{background:#f0eee5}
+.chapter-drawer .chapter-links a[aria-current="page"]{background:var(--swatch,#d8e3d3);border-color:#60776a40;color:#263c35;font-weight:750}
+.chapter-drawer a[data-chapter="cover"]{--swatch:#eae1d0}
+.chapter-drawer a[data-chapter="vision"]{--swatch:#d7e6d2}
+.chapter-drawer a[data-chapter="team"]{--swatch:#eed4c9}
+.chapter-drawer a[data-chapter="products"]{--swatch:#efdfaa}
+.chapter-drawer a[data-chapter="space"]{--swatch:#d1e5e8}
+.chapter-drawer a[data-chapter="market"]{--swatch:#dce3c4}
+.chapter-drawer a[data-chapter="local-competitors"]{--swatch:#edcec9}
+.chapter-drawer a[data-chapter="budget"]{--swatch:#e0d8ed}
+.chapter-drawer a[data-chapter="timeline"]{--swatch:#f0dfc0}
+.chapter-drawer a[data-chapter="pantry"]{--swatch:#e9d3bb}
+.chapter-drawer a[data-chapter="records"]{--swatch:#d5e4ee}
+.chapter-drawer a[data-chapter="compliance"]{--swatch:#d5e0d9}
+.drawer-help{font-size:12px;color:var(--muted);padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));margin:0;border-top:1px solid #dedfd5;background:var(--sidebar-paper)}
+.drawer-scrim{display:none;position:fixed;inset:0 0 0 var(--drawer-width);z-index:65;border:0;border-radius:0;background:#263c3514;padding:0;touch-action:manipulation}
+body.drawer-open{overflow:hidden}
+body.drawer-open .page-shell{transform:translateX(var(--drawer-width))}
+body.drawer-open .chapter-drawer{visibility:visible;transform:translateX(0);transition:transform .23s ease}
+body.drawer-open .drawer-scrim{display:block}
+main>section[hidden]{display:none!important}
+body.chapter-ready main>section:not([hidden]){animation:page-arrive .21s ease-out}
+@keyframes page-arrive{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
+.chapter-heading h2:focus,.hero h1:focus{outline:none}
+body.chapter-ready main{min-height:calc(100svh - 180px)}
+.page-controls{display:grid;gap:9px;padding-bottom:24px}
+.page-turn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.page-turn-row.cover-turn{grid-template-columns:1fr}
+.page-turn{
+  display:flex;align-items:center;gap:9px;min-width:0;min-height:76px;
+  padding:13px 14px;border:1px solid #263c3530;
+  border-radius:9px;text-decoration:none;background:#fffefb;color:var(--ink)
+}
+.page-turn.next{background:var(--chapter-head,#dce8d8);justify-content:space-between}
+.page-turn.previous{justify-content:flex-start}
+.page-turn-text{display:flex;min-width:0;flex-direction:column;gap:4px;line-height:1.35}
+.page-turn-text strong{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.page-turn .next-label{color:#5f6f65;font-size:12px}
+.page-arrow{flex:none;font-size:20px;color:var(--chapter-deep,var(--green));line-height:1}
+.page-directory{
+  display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;
+  width:100%;min-height:47px;background:transparent;color:var(--chapter-deep,var(--green));
+  padding:8px 13px;border:1px solid #263c3530;border-radius:8px;font-weight:600;font-size:14px
+}
+.hero .page-controls{grid-column:1/-1;padding:0}
+.hero .page-turn.next{background:#e1e9d8}
+.chapter-end .page-turn:hover,.chapter-end .page-directory:hover{border-color:#526d59}
+@media(max-width:700px){
+  .chapter-toolbar{min-height:60px;padding:7px 15px;gap:12px}
+  .chapter-menu{font-size:15px;min-height:44px}
+  .current-chapter{font-size:15px;gap:7px}
+  .chapter-position{font-size:12px}
+  .chapter-drawer .drawer-header{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+  main{padding-bottom:0}
+  body.chapter-ready main{min-height:calc(100svh - 180px)}
+  .hero,.chapter{margin-bottom:0}
+  .chapter .page-controls{padding:0 18px 23px}
+  .hero .page-controls{padding:0}
+  .page-turn-row{gap:8px}
+  .page-turn{padding:12px 10px;gap:7px;min-height:76px}
+  .page-turn-text strong{font-size:16px}
+  .page-arrow{font-size:18px}
+  .page-directory{min-height:45px}
+}
+@media(min-width:1000px){
+  :root{--drawer-width:252px}
+  .chapter-drawer{visibility:visible;transform:none;transition:none;box-shadow:none}
+  .chapter-drawer .drawer-close,.chapter-menu,.drawer-scrim,.drawer-help{display:none!important}
+  .page-shell,body.drawer-open .page-shell{margin-left:var(--drawer-width);transform:none;transition:none}
+  body.drawer-open{overflow:visible}
+  .chapter-toolbar{padding:10px 26px}
+  .chapter-position{font-size:14px}
+  .chapter-drawer .drawer-header{padding-top:25px}
+  .chapter-drawer .chapter-links{padding-top:12px}
+  .page-directory{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .page-shell,.chapter-drawer{transition:none!important}
+  body.chapter-ready main>section:not([hidden]){animation:none}
+}

@@ -50,39 +50,136 @@ function renderRecords(){$('#saved-records').replaceChildren();records.forEach((
 $('#download-records').onclick=()=>{const draft=current();const content=records.map(r=>new Date(r.time).toLocaleString('zh-CN')+'\n'+format(r.type,r.values)).concat(draft.some(x=>x.trim())?['未保存草稿\n'+format(type,draft)]:[]).join('\n\n------------------\n\n');if(!content){status('还没有记录可导出。');return}const blob=new Blob(['\ufeff'+content],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Atelier313-考察记录.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);status('已生成记录文件；微信内若不支持下载，可使用复制功能。')};
 
 
-// Chapter navigation: one continuous document, no forced snap, no data changes.
+// Chapter reader. Hash URLs remain shareable, but scrolling never switches chapters.
 const chapterMenu=$('#chapter-menu');
+const chapterDrawer=$('#chapter-drawer');
+const drawerClose=$('#drawer-close');
+const drawerScrim=$('#drawer-scrim');
+const pageShell=$('#page-shell');
 const chapterLinks=$('#chapter-links');
 const chapterSections=Array.from(document.querySelectorAll('main>section[id]'));
 const chapterAnchors=Array.from(chapterLinks.querySelectorAll('a[data-chapter]'));
-function closeMenu(){chapterMenu.setAttribute('aria-expanded','false')}
-chapterMenu.addEventListener('click',()=>chapterMenu.setAttribute('aria-expanded',chapterMenu.getAttribute('aria-expanded')==='true'?'false':'true'));
-chapterLinks.addEventListener('click',event=>{if(event.target.closest('a'))closeMenu()});
-document.addEventListener('click',event=>{if(!event.target.closest('.handbook-nav'))closeMenu()});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&chapterMenu.getAttribute('aria-expanded')==='true'){closeMenu();chapterMenu.focus()}});
-let ticking=false;
-function showCurrentChapter(){
-  const navHeight=document.querySelector('.handbook-nav').getBoundingClientRect().height;
-  const line=Math.max(navHeight+20,Math.min(190,window.innerHeight*.28));
-  let active=chapterSections[0];
-  for(const section of chapterSections){
-    if(section.getBoundingClientRect().top<=line)active=section;
-    else break;
+const desktopSidebar=window.matchMedia('(min-width: 1000px)');
+let activeChapter=null;
+let menuOpen=false;
+let lastOpener=null;
+
+function setDrawer(open, {restoreFocus=true}={}){
+  const wasOpen=menuOpen;
+  menuOpen=!!open&&!desktopSidebar.matches;
+  document.body.classList.toggle('drawer-open',menuOpen);
+  chapterMenu.setAttribute('aria-expanded',menuOpen?'true':'false');
+  chapterDrawer.setAttribute('aria-hidden',(!desktopSidebar.matches&&!menuOpen)?'true':'false');
+  chapterDrawer.inert=!desktopSidebar.matches&&!menuOpen;
+  pageShell.inert=menuOpen;
+  drawerScrim.setAttribute('aria-hidden',menuOpen?'false':'true');
+  if(menuOpen){
+    const selected=chapterAnchors.find(a=>a.getAttribute('aria-current')==='page');
+    (selected||drawerClose).focus({preventScroll:true});
+    if(selected)selected.scrollIntoView({block:'nearest',behavior:'auto'});
+  }else if(wasOpen&&restoreFocus&&lastOpener?.isConnected){
+    lastOpener.focus({preventScroll:true});
   }
-  if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4)active=chapterSections[chapterSections.length-1];
-  const match=chapterAnchors.find(a=>a.dataset.chapter===active.id);
-  if(match){
-    chapterAnchors.forEach(a=>{if(a===match)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
-    $('#current-chapter-name').textContent=match.textContent;
-    $('#current-chapter').setAttribute('href','#'+active.id);
-    const color=getComputedStyle(active).getPropertyValue('--chapter-head').trim()||'#d7e6d2';
-    $('.current-dot').style.backgroundColor=color;
-  }
-  ticking=false;
 }
-function scheduleChapter(){if(!ticking){ticking=true;requestAnimationFrame(showCurrentChapter)}}
-window.addEventListener('scroll',scheduleChapter,{passive:true});
-window.addEventListener('resize',scheduleChapter);
-window.addEventListener('hashchange',scheduleChapter);
-document.addEventListener('toggle',scheduleChapter,true);
-showCurrentChapter();
+function openDrawer(opener){
+  if(desktopSidebar.matches){
+    const selected=chapterAnchors.find(a=>a.getAttribute('aria-current')==='page');
+    (selected||chapterAnchors[0]).focus({preventScroll:true});
+    selected?.scrollIntoView({block:'nearest',behavior:'auto'});
+    return;
+  }
+  lastOpener=opener||chapterMenu;
+  setDrawer(true);
+}
+chapterMenu.addEventListener('click',()=>openDrawer(chapterMenu));
+drawerClose.addEventListener('click',()=>setDrawer(false));
+drawerScrim.addEventListener('click',()=>setDrawer(false));
+document.querySelectorAll('[data-open-directory]').forEach(button=>button.addEventListener('click',()=>openDrawer(button)));
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&menuOpen)setDrawer(false);
+  if(event.key==='Tab'&&menuOpen){
+    const nodes=[drawerClose,...chapterAnchors];
+    const first=nodes[0],last=nodes[nodes.length-1];
+    if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+  }
+});
+const handleSidebarResize=()=>setDrawer(false,{restoreFocus:false});
+if(desktopSidebar.addEventListener)desktopSidebar.addEventListener('change',handleSidebarResize);
+else desktopSidebar.addListener(handleSidebarResize);
+
+function getRoute(hash){
+  let id='';
+  try{id=decodeURIComponent((hash||'').replace(/^#/,''))}catch{}
+  const target=document.getElementById(id);
+  const section=target?.closest('main>section[id]')||chapterSections[0];
+  return {section,target:target&&section.contains(target)?target:section};
+}
+function readChapter(hash,{push=false,focusHeading=false}={}){
+  const {section,target}=getRoute(hash);
+  const changed=activeChapter!==section;
+  chapterSections.forEach(item=>{item.hidden=item!==section});
+  const selected=chapterAnchors.find(a=>a.dataset.chapter===section.id);
+  const index=chapterSections.indexOf(section);
+  chapterAnchors.forEach(a=>{
+    if(a===selected)a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+  const name=selected?.querySelector('.drawer-link-name')?.textContent||'封面';
+  $('#current-chapter-name').textContent=name;
+  $('#chapter-position').textContent=(index+1)+' / '+chapterSections.length;
+  const color=getComputedStyle(section).getPropertyValue('--chapter-head').trim()||'#d7e6d2';
+  $('.current-dot').style.backgroundColor=color;
+  document.title='三一三制作所｜'+name;
+  activeChapter=section;
+  const newHash='#'+target.id;
+  if(push&&window.location.hash!==newHash)history.pushState({chapter:section.id},'',newHash);
+  setDrawer(false,{restoreFocus:false});
+  document.documentElement.classList.remove('chapter-loading');
+  document.body.classList.add('chapter-ready');
+  if(changed||push||target!==section){
+    // No scroll snapping or incidental chapter changes. Each chosen page starts at its title.
+    window.scrollTo(0,0);
+    requestAnimationFrame(()=>{
+      if(target!==section)target.scrollIntoView({block:'start',behavior:'auto'});
+      else window.scrollTo(0,0);
+      if(focusHeading){
+        const heading=section.querySelector('h1,h2');
+        if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true})}
+      }
+    });
+  }
+}
+document.addEventListener('click',event=>{
+  const a=event.target.closest('a[href^="#"]');
+  if(!a||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const hash=a.getAttribute('href');
+  if(!hash||hash==='#')return;
+  const target=getRoute(hash).target;
+  if(!target||('#'+target.id)!==hash)return;
+  event.preventDefault();
+  readChapter(hash,{push:true,focusHeading:true});
+});
+window.addEventListener('hashchange',()=>readChapter(window.location.hash));
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+
+// Right swipe from the left side opens the directory; left swipe closes it.
+// Preserve table/filter horizontal scrolling and all vertical scroll/inputs.
+let startTouch=null;
+document.addEventListener('touchstart',event=>{
+  if(desktopSidebar.matches||event.touches.length!==1){startTouch=null;return}
+  const target=event.target;
+  if(!menuOpen&&target.closest?.('input,textarea,select,button,a,summary,.tablewrap,.filters')){startTouch=null;return}
+  const finger=event.touches[0];
+  startTouch={x:finger.clientX,y:finger.clientY,wasOpen:menuOpen};
+},{passive:true});
+document.addEventListener('touchend',event=>{
+  if(!startTouch||event.changedTouches.length!==1){startTouch=null;return}
+  const start=startTouch;startTouch=null;
+  const finger=event.changedTouches[0],dx=finger.clientX-start.x,dy=finger.clientY-start.y;
+  if(Math.abs(dx)<Math.max(70,Math.abs(dy)*1.6))return;
+  if(start.wasOpen&&dx<-70)setDrawer(false);
+  else if(!start.wasOpen&&dx>70&&(start.x<48||dx>130&&Math.abs(dy)<45))openDrawer(chapterMenu);
+},{passive:true});
+document.addEventListener('touchcancel',()=>{startTouch=null},{passive:true});
+readChapter(window.location.hash);
