@@ -76,7 +76,11 @@ function setDrawer(open, {restoreFocus=true}={}){
   if(menuOpen){
     const selected=chapterAnchors.find(a=>a.getAttribute('aria-current')==='page');
     (selected||drawerClose).focus({preventScroll:true});
-    if(selected)selected.scrollIntoView({block:'nearest',behavior:'auto'});
+    if(selected){
+      const linkBox=selected.getBoundingClientRect(),listBox=chapterLinks.getBoundingClientRect();
+      if(linkBox.top<listBox.top)chapterLinks.scrollTop-=listBox.top-linkBox.top;
+      else if(linkBox.bottom>listBox.bottom)chapterLinks.scrollTop+=linkBox.bottom-listBox.bottom;
+    }
   }else if(wasOpen&&restoreFocus&&lastOpener?.isConnected){
     lastOpener.focus({preventScroll:true});
   }
@@ -95,6 +99,7 @@ chapterMenu.addEventListener('click',()=>openDrawer(chapterMenu));
 drawerClose.addEventListener('click',()=>setDrawer(false));
 drawerScrim.addEventListener('click',()=>setDrawer(false));
 document.querySelectorAll('[data-open-directory]').forEach(button=>button.addEventListener('click',()=>openDrawer(button)));
+$('#back-to-top').addEventListener('click',()=>window.scrollTo(0,0));
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&menuOpen)setDrawer(false);
   if(event.key==='Tab'&&menuOpen){

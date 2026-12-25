@@ -354,3 +354,5 @@ body.chapter-ready main{min-height:calc(100svh - 180px)}
   .page-shell,.chapter-drawer{transition:none!important}
   body.chapter-ready main>section:not([hidden]){animation:none}
 }
+
+.footer-top{background:transparent;border:0;color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:8px 12px;font-size:14px}
