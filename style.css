@@ -356,3 +356,30 @@ body.chapter-ready main{min-height:calc(100svh - 180px)}
 }
 
 .footer-top{background:transparent;border:0;color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:8px 12px;font-size:14px}
+
+/* New core product and fabric-library organization */
+.feature-product{background:#fffefb;border:1px solid #d6d2b6;border-radius:12px;padding:20px;margin:18px 0}
+.feature-title{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:11px}
+.feature-title h3{font-size:23px;margin:0}
+.feature-product>p{margin:8px 0 14px}
+.feature-points{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.feature-points>div{background:#f5f1dd;border:1px solid #e7e0c2;border-radius:8px;padding:13px 15px}
+.feature-points strong{font-size:17px;color:#715e29}
+.feature-points p{font-size:15px;margin:5px 0 0}
+.library-categories h3,.sample-plan>h3{margin:28px 0 12px}
+.category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.category-card{background:#fffefb;border:1px solid #cbd9d9;border-radius:10px;overflow:hidden;padding:14px;min-width:0}
+.category-color{height:12px;border-radius:3px;margin-bottom:11px}
+.theme-zone .category-color{background:linear-gradient(90deg,#bc776a 0 25%,#e5ba85 25% 50%,#a5b89b 50% 75%,#bba9cf 75%)}
+.palette-zone .category-color{background:linear-gradient(90deg,#d69992 0 16%,#e0b477 16% 33%,#b9c6a2 33% 50%,#9dbdc7 50% 66%,#b4a3c6 66% 83%,#ddd1bd 83%)}
+.material-zone .category-color{background:repeating-linear-gradient(45deg,#d9cfb8 0 5px,#eae2cf 5px 10px)}
+.category-card h4{font-size:20px;margin:0 0 6px}
+.category-card p{font-size:15px;margin:4px 0 10px}
+.category-card small{display:block;font-size:12px;color:#49656b;font-weight:650}
+.sample-plan .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){
+.feature-product{padding:15px;margin:15px 0}
+.feature-title{gap:6px}.feature-title h3{font-size:21px}
+.feature-points,.category-grid,.sample-plan .cols{grid-template-columns:1fr;gap:8px}
+.category-card{padding:14px}
+}
