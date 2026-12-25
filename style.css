@@ -383,3 +383,37 @@ body.chapter-ready main{min-height:calc(100svh - 180px)}
 .feature-points,.category-grid,.sample-plan .cols{grid-template-columns:1fr;gap:8px}
 .category-card{padding:14px}
 }
+
+/* Business structure and standalone course menu */
+#courses{--chapter-head:#e6d6ed;--chapter-paper:#f7f1f8;--chapter-deep:#70527b}
+.chapter-drawer a[data-chapter="courses"]{--swatch:#e6d6ed}
+#products .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#products .product-grid .pilot-business{background:#f4f2ed;border:1px dashed #a7a89d}
+.pilot-tag{background:#eeede7!important;color:#62665d!important}
+.library-highlight{padding:19px 20px;border-radius:12px;background:#e5f0ef;border:1px solid #bed8d2;margin:20px 0}
+.library-highlight .feature-title{margin-bottom:8px}
+.library-highlight p{margin:8px 0 13px}
+.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exclusive-zone{background:#f7f3fa;border-color:#d1b9df}
+.exclusive-zone .category-color{background:repeating-linear-gradient(135deg,#ab91c1 0 9px,#c7aed3 9px 18px,#e4c9bd 18px 27px)}
+.course-jump{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0}
+.course-jump a{text-align:center;text-decoration:none;background:#fff;border:1px solid #cfc0d6;border-radius:8px;font-weight:700;color:#70527b;padding:12px 4px;min-height:44px}
+.course-family{margin:16px 0 22px;padding:17px 18px;background:#fffefb;border:1px solid #dfcfe4;border-radius:12px;scroll-margin-top:85px}
+.course-family>h3{font-size:25px;margin:0 0 5px;color:#594161}
+.course-subtitle{color:#77647b;margin:0 0 14px}
+.course-level{padding:13px 0;border-top:1px solid #e6dce9}
+.course-level:last-child{padding-bottom:0}
+.course-level h4{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:18px;line-height:1.45;margin:0 0 7px}
+.level-name{font-size:13px;border-radius:5px;padding:3px 7px;display:inline-block;white-space:nowrap}
+.level-one{background:#dcebdc;color:#315a37}.level-two{background:#f4e6c8;color:#765b21}.level-three{background:#e6d7ec;color:#674373}
+.course-level ul{margin:5px 0 7px;padding-left:22px}
+.course-level li{margin:5px 0}
+.course-level p{margin:7px 0 0;color:#67656c;font-size:14px}
+@media(max-width:700px){
+#products .product-grid,.category-grid{grid-template-columns:1fr}
+.library-highlight{padding:16px}
+.course-jump{grid-template-columns:repeat(2,minmax(0,1fr))}
+.course-family{padding:15px;scroll-margin-top:72px}
+.course-family>h3{font-size:23px}
+.course-level h4{font-size:17px}
+}
