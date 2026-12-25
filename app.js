@@ -9,8 +9,33 @@ const taskBatches=[
 ['3月8日前后｜验收试营业',['确认经营资格、安全与物业条件','举办“为自己，也为它”预约开放日（合规后）','复盘销量、课程盈利、材料耗用与每人工时','决定扩大、维持或暂停；保留现金储备']]
 ];
 let done=store.get('tasks',{});let all=0;
-taskBatches.forEach(([title,tasks],i)=>{let block=document.createElement('div');block.className='task-batch';let h=document.createElement('h3');h.textContent=title;block.append(h);tasks.forEach((t,j)=>{const id=i+'-'+j;all++;const l=document.createElement('label');l.className='task';const c=document.createElement('input');c.type='checkbox';c.checked=!!done[id];c.addEventListener('change',()=>{done[id]=c.checked;store.set('tasks',done);progress()});const span=document.createElement('span');span.textContent=t;l.append(c,span);block.append(l)});$('#tasks').append(block)});
-function progress(){const n=Object.values(done).filter(Boolean).length;$('#progress-bar').style.width=Math.round(n/all*100)+'%';$('#progress-text').textContent='已完成 '+n+' / '+all+' 项'}progress();
+const batchCounts=[];
+taskBatches.forEach(([title,tasks],i)=>{
+  const block=document.createElement('details');block.className='task-batch';block.open=i===0;
+  const summary=document.createElement('summary');
+  const caption=document.createElement('span');caption.className='batch-caption';
+  const heading=document.createElement('span');heading.textContent=title;
+  const counter=document.createElement('span');counter.className='batch-count';batchCounts.push(counter);
+  caption.append(heading,counter);summary.append(caption);block.append(summary);
+  const inner=document.createElement('div');inner.className='batch-content';
+  tasks.forEach((t,j)=>{
+    const id=i+'-'+j;all++;
+    const l=document.createElement('label');l.className='task';
+    const c=document.createElement('input');c.type='checkbox';c.checked=!!done[id];
+    c.addEventListener('change',()=>{done[id]=c.checked;store.set('tasks',done);progress()});
+    const span=document.createElement('span');span.textContent=t;l.append(c,span);inner.append(l)
+  });
+  block.append(inner);$('#tasks').append(block);
+});
+function progress(){
+  let n=0;
+  taskBatches.forEach(([,tasks],i)=>{
+    const k=tasks.reduce((sum,_,j)=>sum+(done[i+'-'+j]?1:0),0);n+=k;
+    batchCounts[i].textContent=k+'/'+tasks.length;
+  });
+  $('#progress-bar').style.width=Math.round(n/all*100)+'%';
+  $('#progress-text').textContent='已完成 '+n+' / '+all+' 项';
+}progress();
 async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch{const el=document.createElement('textarea');el.value=t;el.style.position='fixed';el.style.left='-9999px';document.body.append(el);el.select();let ok=false;try{ok=document.execCommand('copy')}catch{}el.remove();if(!ok){window.prompt('请复制以下文字',t)}return ok}}
 $('#export-tasks').onclick=async()=>{const text='三一三制作所｜筹备进度\n'+taskBatches.map(([name,items],i)=>name+'\n'+items.map((t,j)=>(done[i+'-'+j]?'✓ ':'□ ')+t).join('\n')).join('\n\n');await copy(text);$('#export-tasks').textContent='进度已准备（可粘贴到微信）';setTimeout(()=>$('#export-tasks').textContent='复制筹备进度',2200)};
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.city').forEach(c=>c.hidden=b.dataset.filter!=='all'&&c.dataset.city!==b.dataset.filter)});
@@ -23,3 +48,41 @@ $('#save-record').onclick=()=>{const values=current();if(!values.some(x=>x.trim(
 $('#copy-record').onclick=async()=>{await copy(format(type,current()));status('已准备记录文本；可粘贴到微信。')};
 function renderRecords(){$('#saved-records').replaceChildren();records.forEach((r,i)=>{const d=document.createElement('details'),s=document.createElement('summary');s.textContent=new Date(r.time).toLocaleString('zh-CN')+' · '+({store:'单店体验',supplier:'供应商询价',customer:'客户访谈',decision:'团队复盘'}[r.type]);let body=document.createElement('div');body.className='record-card';const p=document.createElement('p');p.textContent=format(r.type,r.values);let c=document.createElement('button');c.textContent='复制记录';c.onclick=()=>copy(p.textContent);let del=document.createElement('button');del.textContent='删除';del.onclick=()=>{if(confirm('删除这条本地记录？')){records.splice(i,1);store.set('records',records);renderRecords()}};body.append(p,c,del);d.append(s,body);$('#saved-records').append(d)})}renderRecords();
 $('#download-records').onclick=()=>{const draft=current();const content=records.map(r=>new Date(r.time).toLocaleString('zh-CN')+'\n'+format(r.type,r.values)).concat(draft.some(x=>x.trim())?['未保存草稿\n'+format(type,draft)]:[]).join('\n\n------------------\n\n');if(!content){status('还没有记录可导出。');return}const blob=new Blob(['\ufeff'+content],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Atelier313-考察记录.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);status('已生成记录文件；微信内若不支持下载，可使用复制功能。')};
+
+
+// Chapter navigation: one continuous document, no forced snap, no data changes.
+const chapterMenu=$('#chapter-menu');
+const chapterLinks=$('#chapter-links');
+const chapterSections=Array.from(document.querySelectorAll('main>section[id]'));
+const chapterAnchors=Array.from(chapterLinks.querySelectorAll('a[data-chapter]'));
+function closeMenu(){chapterMenu.setAttribute('aria-expanded','false')}
+chapterMenu.addEventListener('click',()=>chapterMenu.setAttribute('aria-expanded',chapterMenu.getAttribute('aria-expanded')==='true'?'false':'true'));
+chapterLinks.addEventListener('click',event=>{if(event.target.closest('a'))closeMenu()});
+document.addEventListener('click',event=>{if(!event.target.closest('.handbook-nav'))closeMenu()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&chapterMenu.getAttribute('aria-expanded')==='true'){closeMenu();chapterMenu.focus()}});
+let ticking=false;
+function showCurrentChapter(){
+  const navHeight=document.querySelector('.handbook-nav').getBoundingClientRect().height;
+  const line=Math.max(navHeight+20,Math.min(190,window.innerHeight*.28));
+  let active=chapterSections[0];
+  for(const section of chapterSections){
+    if(section.getBoundingClientRect().top<=line)active=section;
+    else break;
+  }
+  if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4)active=chapterSections[chapterSections.length-1];
+  const match=chapterAnchors.find(a=>a.dataset.chapter===active.id);
+  if(match){
+    chapterAnchors.forEach(a=>{if(a===match)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+    $('#current-chapter-name').textContent=match.textContent;
+    $('#current-chapter').setAttribute('href','#'+active.id);
+    const color=getComputedStyle(active).getPropertyValue('--chapter-head').trim()||'#d7e6d2';
+    $('.current-dot').style.backgroundColor=color;
+  }
+  ticking=false;
+}
+function scheduleChapter(){if(!ticking){ticking=true;requestAnimationFrame(showCurrentChapter)}}
+window.addEventListener('scroll',scheduleChapter,{passive:true});
+window.addEventListener('resize',scheduleChapter);
+window.addEventListener('hashchange',scheduleChapter);
+document.addEventListener('toggle',scheduleChapter,true);
+showCurrentChapter();
